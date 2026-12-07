@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151a45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Библейские герои">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Угадай библейского героя</title>
+<meta name="claude:search" content="Командная викторина для детей о героях Библии на русском и узбекском языках. Команды по очереди открывают карточки, получают подсказки и угадывают героя — чем меньше подсказок, тем больше очков. Есть упрощённый режим для малышей с выбором из трёх имён и раздел ребусов, анаграмм и загадок. Ночное звёздное небо пустыни, табло команд и таймер.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: children's team quiz on a projector, bright and festive
+   IDEA Abraham's night sky over the desert: every hero card is a star waiting to be opened
+   PICTURE the board of glowing cards itself, with dunes and stars around it
+   COLOUR deep night indigo, sand gold, terracotta accent, bright team colours
+   TYPE Ruslan Display (old-Slavic lettering) + Rubik
+   LAYOUT title and scoreboard across the top, full-width card grid below; on phone stacked */
+:root{color-scheme:dark;--bg:#151a45;--bg2:#222a68;--ink:#fdf6e3;--mute:#b9bfe8;--gold:#f6c35b;--sand:#f3dca6;--terra:#e8643e;--ok:#3ccf7a;--bad:#ff5a6e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#3a3f8f 0,transparent 60%),linear-gradient(#10143a,var(--bg) 60%,#2a1f4a);background-attachment:fixed;color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.sky{position:fixed;inset:0;pointer-events:none;z-index:0}
+.sky svg{width:100%;height:100%}
+main{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:20px max(3vw,16px) 140px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+h1{font:400 clamp(26px,4vw,46px)/1.05 "Ruslan Display",Georgia,serif;margin:0;color:var(--gold);text-shadow:0 3px 0 #0006;text-wrap:balance}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 16px Rubik,sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid transparent;cursor:pointer;color:var(--ink);background:#ffffff1a;transition:transform .1s}
+button:hover{background:#ffffff2e}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:not-allowed}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.team{position:relative;border-radius:16px;padding:10px 14px 12px;background:#0d1035aa;border:3px solid var(--c);transition:transform .2s,box-shadow .2s}
+.team.on{transform:translateY(-4px);box-shadow:0 0 0 4px #fff3,0 10px 30px color-mix(in srgb,var(--c) 60%,transparent)}
+.team .nm{font-weight:800;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .sc{font:800 clamp(30px,4vw,44px)/1 Rubik;font-variant-numeric:tabular-nums}
+.team .adj{position:absolute;right:6px;bottom:6px;display:flex;gap:4px}
+.team .adj button{min-height:30px;width:30px;padding:0;border-radius:8px;font-size:18px}
+.team .turn{position:absolute;top:-12px;right:10px;background:var(--c);color:#111;font-size:13px;font-weight:800;padding:1px 8px;border-radius:8px;display:none}
+.team.on .turn{display:block}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:14px}
+.card{position:relative;aspect-ratio:4/3;border-radius:18px;border:0;padding:0;background:linear-gradient(160deg,#3b44a8,#232a77);box-shadow:inset 0 2px 0 #ffffff40,0 6px 0 #0b0e33,0 10px 18px #0007;display:grid;place-items:center;overflow:hidden}
+.card:hover{background:linear-gradient(160deg,#4954c4,#2b338a)}
+.card .n{font:400 clamp(34px,5vw,52px)/1 "Ruslan Display",serif;color:var(--sand)}
+.card .tg{position:absolute;left:10px;top:8px;font-size:13px;font-weight:600;color:var(--mute)}
+.card svg.st{position:absolute;right:8px;top:8px;width:20px;height:20px;fill:var(--gold);opacity:.8}
+.card.used{background:#0d1035;box-shadow:inset 0 0 0 3px var(--c,#ffffff22);cursor:default}
+.card.used .n{font:800 18px/1.2 Rubik;color:var(--ink);padding:0 8px;text-align:center}
+.card.used .tg{color:var(--c,#999)}
+.dunes{position:fixed;left:0;right:0;bottom:0;height:120px;pointer-events:none;z-index:0}
+.ov{position:fixed;inset:0;z-index:10;background:#070920d9;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ov.show{display:flex}
+.scroll{width:min(1100px,100%);background:linear-gradient(#fbecc6,#f1d597);color:#3a2410;border-radius:24px;padding:clamp(18px,3vw,34px);box-shadow:0 0 0 6px #c99a4a,0 30px 80px #000;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;max-height:calc(100% - 8px);overflow:auto}
+.scroll h2{font:400 clamp(24px,3vw,36px)/1.1 "Ruslan Display",serif;margin:0 0 12px;color:#7a2e12}
+ol.clues{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ol.clues li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#fff8;font-size:clamp(18px,2vw,23px);line-height:1.35}
+ol.clues li b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#7a2e12;color:#fde9b6;font-size:17px}
+ol.clues li.lock{background:#0000000d;color:#8a6a40;font-size:16px;align-items:center}
+ol.clues li.lock b{background:#c9a76a}
+ol.clues li.new{animation:pop .4s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.side{display:flex;flex-direction:column;gap:14px}
+.pts{display:flex;align-items:center;gap:14px}
+.pts .big{font:800 64px/1 Rubik;color:#7a2e12}
+.pts small{font-size:15px;color:#7a5a30;line-height:1.3}
+.gold{background:var(--gold);color:#3a2410;border-radius:10px;padding:4px 10px;font-weight:800;font-size:14px;display:inline-block}
+.who{padding:10px 14px;border-radius:14px;color:#111;font-weight:800;background:var(--c)}
+.timer{display:flex;align-items:center;gap:12px;font-weight:600}
+.timer svg{width:64px;height:64px;transform:rotate(-90deg)}
+.timer .t{font:800 26px Rubik;font-variant-numeric:tabular-nums}
+.timer.out .t{color:var(--bad)}
+.acts{display:grid;gap:10px}
+.scroll button{background:#7a2e1222;color:#3a2410}
+.scroll button:hover{background:#7a2e1240}
+.scroll .yes{background:var(--ok);color:#062b14;font-size:19px}
+.scroll .no{background:var(--bad);color:#fff;font-size:19px}
+.scroll .pri{background:#7a2e12;color:#fde9b6}
+.reveal{grid-column:1/-1;text-align:center}
+.medal{width:150px;height:150px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e0a53a 60%,#a86b17);box-shadow:0 0 0 6px #fff6,0 10px 30px #a86b1777;font:400 72px/1 "Ruslan Display",serif;color:#5a2a08}
+.reveal .name{font:400 clamp(40px,7vw,72px)/1.05 "Ruslan Display",serif;color:#7a2e12;margin:0}
+.reveal .ref{color:#7a5a30;margin:6px 0 16px}
+.bonus{background:#fff8;border-radius:16px;padding:16px;margin:12px auto;max-width:760px;font-size:clamp(19px,2.2vw,24px)}
+.bonus .a{font-weight:800;color:#0a6a33;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+.row .tb{background:var(--c);color:#111}
+.set{width:min(560px,100%);background:#fdf3d8;color:#3a2410;border-radius:20px;padding:24px;box-shadow:0 0 0 6px #c99a4a}
+.set h2{font:400 30px/1.1 "Ruslan Display",serif;margin:0 0 16px;color:#7a2e12}
+.set label{display:block;font-weight:600;margin:12px 0 6px}
+.set input,.set select{font:16px Rubik;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid #c9a76a;background:#fff;color:#3a2410}
+.set .names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.set button{background:#7a2e1222;color:#3a2410}
+.set .pri{background:#7a2e12;color:#fde9b6}
+.help{font-size:15px;color:#7a5a30;margin:12px 0 0}
+.podium{text-align:center;color:var(--ink)}
+.podium h2{font:400 clamp(34px,6vw,60px)/1.1 "Ruslan Display",serif;color:var(--gold);margin:0 0 20px}
+.pod{display:flex;justify-content:center;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.pod div{width:150px;border-radius:16px 16px 0 0;background:var(--c);color:#111;padding:14px 8px;font-weight:800}
+.pod div span{display:block;font-size:40px}
+.rules{margin-top:22px;color:var(--mute);font-size:15px;max-width:80ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tabs button{background:#0d1035aa;border-color:#ffffff22;font-size:17px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#3a2410;border-color:var(--gold)}
+.card.kid{background:linear-gradient(160deg,#2f9e6a,#1d6b4a)}
+.card.kid:hover{background:linear-gradient(160deg,#37b77b,#227a55)}
+.card.puz{background:linear-gradient(160deg,#c4552f,#8e3218)}
+.card.puz:hover{background:linear-gradient(160deg,#d9633a,#a33b1d)}
+.rules b{color:var(--sand)}
+.medal.emo{font:400 84px/1 sans-serif}
+.kq{text-align:center;display:flex;flex-direction:column;justify-content:center}
+.kclue{font-size:clamp(24px,3vw,34px);line-height:1.3;font-weight:600;margin:8px 0 0}
+.scroll .opt{font-size:clamp(22px,2.6vw,30px);min-height:64px;background:#fff;border-color:#c9a76a}
+.scroll .opt:hover{background:#fff6dd}
+.ptype{font:400 clamp(22px,2.6vw,30px)/1.1 "Ruslan Display",serif;color:#7a2e12;margin:0 0 12px}
+.pq{background:#fff8;border-radius:16px;padding:20px;font:800 clamp(28px,4.4vw,50px)/1.25 Rubik;letter-spacing:.04em;text-align:center;color:#3a2410}
+.pq.emo{font:400 clamp(48px,8vw,90px)/1.2 sans-serif;letter-spacing:.1em}
+.pq.poem{font:600 clamp(20px,2.4vw,28px)/1.45 Rubik;letter-spacing:0;text-align:left}
+.ph{color:#7a5a30;font-size:18px;margin:10px 0 0}
+.reveal .pq{max-width:760px;margin:0 auto}
+@media(max-width:760px){.scroll{grid-template-columns:minmax(0,1fr)}.pts .big{font-size:48px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky"><svg id="stars" preserveAspectRatio="none"></svg></div>
+<svg class="dunes" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 70 Q200 20 420 64 T820 52 T1200 60 V120 H0Z" fill="#3a2a5c"/>
+<path d="M0 96 Q260 50 560 92 T1200 84 V120 H0Z" fill="#c98b4a"/>
+<path d="M0 108 Q320 84 640 110 T1200 104 V120 H0Z" fill="#e0a65e"/>
+</svg>
+<main>
+<header>
+<h1 id="ttl">Угадай библейского героя</h1>
+<div class="tools">
+<button id="bSet">Команды и настройки</button>
+<button id="bEnd">Итоги</button>
+<button id="bLang" lang="uz">O‘zbekcha</button>
+</div>
+</header>
+<section class="teams" id="teams"></section>
+<nav class="tabs" aria-label="Режим игры"><button data-mode="heroes">Угадай героя</button><button data-mode="kids">Для малышей</button><button data-mode="puz">Ребусы и головоломки</button></nav>
+<section class="board" id="board"></section>
+<p class="rules" id="rules"></p>
+</main>
+
+<div class="ov" id="ov"><div class="scroll" id="sc"></div></div>
+<div class="ov" id="ovSet"><form class="set" id="fSet"></form></div>
+<div class="ov" id="ovEnd"><div class="podium" id="pod"></div></div>
+
+<script>
+{
+const COLORS=['#ff8a3d','#4fc3f7','#7ee06a','#ff6fae','#ffd84a','#b78cff'];
+const H=[
+{n:'Адам',t:'ВЗ',r:'Бытие 2–3',c:['Его имя означает «человек», взятый из земли.','Он дал имена всем животным и птицам.','Жил в прекрасном саду, где росло дерево жизни.','Бог создал его из праха земли и вдунул в него дыхание жизни.','Самый первый человек на земле.'],q:'Как звали третьего сына Адама и Евы?',a:'Сиф'},
+{n:'Ева',t:'ВЗ',r:'Бытие 2–3',c:['Её имя означает «жизнь».','Мама Каина и Авеля.','С ней заговорил змей в саду.','Бог создал её из ребра мужа.','Самая первая женщина на земле.'],q:'Плоды какого дерева Бог запретил есть в Эдемском саду?',a:'Дерева познания добра и зла'},
+{n:'Ной',t:'ВЗ',r:'Бытие 6–9',c:['У него было три сына: Сим, Хам и Иафет.','Он выпускал из окна ворона и голубя.','Голубь принёс ему масличный лист.','По слову Бога построил огромный деревянный корабль.','Спасся от потопа с семьёй и животными, а потом увидел радугу.'],q:'Сколько дней и ночей шёл дождь во время потопа?',a:'40 дней и 40 ночей'},
+{n:'Авраам',t:'ВЗ',r:'Бытие 12–22',c:['Родом из города Ур Халдейский.','Бог изменил его имя — раньше его звали Аврам.','Бог сказал: посмотри на звёзды — столько будет твоих потомков.','Стал папой в 100 лет.','Отец Исаака, его называют «отцом веры».'],q:'Как звали племянника Авраама, который поселился в Содоме?',a:'Лот'},
+{n:'Сарра',t:'ВЗ',r:'Бытие 17–21',c:['Раньше её звали Сара, но Бог дал ей новое имя.','Она была очень красивой даже в старости.','Услышав обещание Бога о сыне, она засмеялась.','Жена Авраама.','Стала мамой Исаака в 90 лет.'],q:'Сколько лет было Сарре, когда родился Исаак?',a:'90 лет'},
+{n:'Исаак',t:'ВЗ',r:'Бытие 21–27',c:['Его имя означает «смех».','Слуга его отца нашёл ему жену у колодца.','Он стал отцом близнецов Исава и Иакова.','Отец привёл его на гору Мориа, но Бог дал вместо него барана.','Сын Авраама и Сарры, родился, когда они были очень старыми.'],q:'Как звали жену Исаака?',a:'Ревекка'},
+{n:'Иаков',t:'ВЗ',r:'Бытие 25–35',c:['Работал 14 лет, чтобы жениться на любимой Рахили.','Видел во сне лестницу от земли до неба с ангелами.','Купил у брата первородство за чечевичную похлёбку.','Бог дал ему новое имя — Израиль.','Брат-близнец Исава.'],q:'Сколько сыновей было у Иакова?',a:'12 сыновей'},
+{n:'Иосиф',t:'ВЗ',r:'Бытие 37–50',c:['Толковал сны фараона о тучных и тощих коровах.','Несправедливо попал в египетскую тюрьму.','Братья из зависти продали его в рабство.','Отец подарил ему разноцветную одежду.','Любимый сын Иакова, ставший правителем Египта.'],q:'Как звали самого младшего брата Иосифа?',a:'Вениамин'},
+{n:'Моисей',t:'ВЗ',r:'Исход 2–20',c:['Сорок лет пас овец в земле Мадиамской.','Бог говорил с ним из горящего, но не сгорающего куста.','Младенцем его спрятали в корзинке на реке Нил.','Его посохом Бог разделил Красное море.','Вывел народ из Египта и получил Десять заповедей.'],q:'Как звали брата Моисея, который говорил вместо него?',a:'Аарон'},
+{n:'Иисус Навин',t:'ВЗ',r:'Иисус Навин 1–10',c:['Был верным помощником Моисея.','Был одним из двенадцати разведчиков и не испугался великанов.','Повёл народ через реку Иордан, и вода расступилась.','По его молитве солнце остановилось.','Стены Иерихона пали после того, как народ обходил город семь дней.'],q:'Как звали женщину из Иерихона, которая спрятала разведчиков?',a:'Раав'},
+{n:'Гедеон',t:'ВЗ',r:'Судьи 6–7',c:['Ангел нашёл его, когда он прятался и молотил пшеницу в точиле.','Просил у Бога знак с шерстяным руном и росой.','Бог велел уменьшить его войско, чтобы победа была Божьей.','Его воины победили врагов трубами, кувшинами и факелами.','Судья Израиля, победивший мадианитян.'],q:'Сколько воинов осталось у Гедеона?',a:'300 воинов'},
+{n:'Самсон',t:'ВЗ',r:'Судьи 13–16',c:['Ангел сказал его родителям, что он будет назореем с рождения.','Любил загадывать филистимлянам загадки.','Голыми руками победил молодого льва.','Женщина по имени Далила выведала его тайну.','Его огромная сила была связана с длинными волосами.'],q:'Чем Самсон победил тысячу филистимлян?',a:'Ослиной челюстью'},
+{n:'Руфь',t:'ВЗ',r:'Книга Руфь',c:['Она была родом из Моава.','Сказала: «Твой народ будет моим народом, и твой Бог — моим Богом».','Собирала колосья на поле богатого человека.','Вышла замуж за Вооза.','Прабабушка царя Давида.'],q:'Как звали свекровь Руфи?',a:'Ноеминь'},
+{n:'Самуил',t:'ВЗ',r:'1 Царств 1–16',c:['Его мама так горячо молилась о сыне, что священник подумал, будто она пьяна.','Мальчиком жил и служил в доме Божьем у священника Илия.','Ночью трижды слышал, как его зовут, и думал, что это Илий.','Ответил Богу: «Говори, Господи, ибо слышит раб Твой».','Пророк, который помазал в цари Саула, а потом юного Давида.'],q:'Как звали маму Самуила?',a:'Анна'},
+{n:'Давид',t:'ВЗ',r:'1 Царств 16–17',c:['Младший из восьми сыновей Иессея.','Играл на гуслях для царя Саула.','Написал многие псалмы, например «Господь — Пастырь мой».','Был пастухом и защищал овец от льва и медведя.','Победил великана Голиафа пращой и камнем.'],q:'Как звали лучшего друга Давида, сына царя Саула?',a:'Ионафан'},
+{n:'Соломон',t:'ВЗ',r:'3 Царств 3–10',c:['Сын царя Давида и Вирсавии.','Написал много мудрых притчей.','Построил в Иерусалиме прекрасный храм.','Рассудил двух женщин, споривших о младенце.','Попросил у Бога мудрости и стал мудрейшим из царей.'],q:'Какая царица приехала издалека, чтобы испытать его загадками?',a:'Царица Савская'},
+{n:'Илия',t:'ВЗ',r:'3 Царств 17–4 Царств 2',c:['Пророк, родом из Фесвы.','Вороны приносили ему хлеб и мясо.','У вдовы, которой он помог, не кончались мука и масло.','По его молитве огонь сошёл с неба на горе Кармил.','Был взят на небо в огненной колеснице.'],q:'Кто стал учеником Илии и получил его плащ?',a:'Елисей'},
+{n:'Иона',t:'ВЗ',r:'Книга Ионы',c:['Бог вырастил растение, чтобы дать ему тень.','Бог послал его проповедовать в большой город, а он поплыл в другую сторону.','Во время бури моряки бросили его в море.','Три дня и три ночи провёл в темноте и молился.','Его проглотила огромная рыба.'],q:'В какой город Бог посылал Иону?',a:'Ниневия'},
+{n:'Даниил',t:'ВЗ',r:'Даниил 1–6',c:['В Вавилоне ему дали новое имя — Валтасар.','Отказался от царской еды и ел только овощи.','Прочитал таинственную надпись на стене.','Молился три раза в день, даже когда это запретили.','Его бросили в ров со львами, но Бог закрыл им пасти.'],q:'Как звали трёх друзей Даниила, которых бросили в огненную печь?',a:'Седрах, Мисах и Авденаго'},
+{n:'Есфирь',t:'ВЗ',r:'Книга Есфирь',c:['Была сиротой, её воспитал двоюродный брат.','Злой Аман задумал погубить её народ.','Пришла к царю без приглашения со словами «если погибнуть — погибну».','Персидский царь выбрал её из многих девушек.','Стала царицей Персии и спасла свой народ.'],q:'Как звали двоюродного брата, который воспитал Есфирь?',a:'Мардохей'},
+{n:'Мария',t:'НЗ',r:'Луки 1–2',c:['Жила в городке Назарет.','Была обручена с плотником Иосифом.','Ангел Гавриил принёс ей удивительную весть.','Положила Младенца в ясли в Вифлееме.','Мама Иисуса.'],q:'Как звали родственницу Марии, маму Иоанна Крестителя?',a:'Елисавета'},
+{n:'Иоанн Креститель',t:'НЗ',r:'Матфея 3',c:['Сын священника Захарии и Елисаветы.','Носил одежду из верблюжьего волоса.','Питался акридами и диким мёдом.','Проповедовал в пустыне: «Покайтесь!»','Крестил людей в реке и однажды крестил Самого Иисуса.'],q:'В какой реке он крестил Иисуса?',a:'Иордан'},
+{n:'Пётр',t:'НЗ',r:'Матфея 14; Луки 22',c:['Его брат — апостол Андрей.','Его новое имя означает «камень».','Вышел из лодки и пошёл по воде навстречу Иисусу.','Трижды отрёкся от Иисуса, прежде чем пропел петух.','Рыбак, ставший одним из двенадцати апостолов.'],q:'Как звали Петра раньше?',a:'Симон'},
+{n:'Закхей',t:'НЗ',r:'Луки 19',c:['Был начальником сборщиков налогов — мытарей.','Был очень богатым.','Обещал отдать половину имения бедным и вернуть обиженным вчетверо.','Был маленького роста.','Залез на дерево, чтобы увидеть Иисуса.'],q:'В каком городе жил Закхей?',a:'Иерихон'},
+{n:'Павел',t:'НЗ',r:'Деяния 9',c:['Умел делать палатки.','Родом из города Тарс.','Написал много посланий церквям.','Ослеп от яркого света по дороге в Дамаск.','Из гонителя христиан стал великим апостолом.'],q:'Как звали Павла раньше?',a:'Савл'},
+{n:'Каин',t:'ВЗ',r:'Бытие 4',c:['Был земледельцем и возделывал землю.','Принёс Богу в дар плоды земли, но Бог не принял его дар.','Бог предупредил его: «Грех лежит у дверей, но ты господствуй над ним».','На вопрос Бога «Где брат твой?» ответил: «Разве я сторож брату моему?»','Старший сын Адама и Евы, из зависти убил своего брата.'],q:'Кем был по занятию младший брат Каина?',a:'Пастухом овец'},
+{n:'Авель',t:'ВЗ',r:'Бытие 4; Евреям 11',c:['О его вере сказано в Послании к Евреям.','Был пастухом овец.','Принёс Богу в дар лучших первенцев своего стада.','Бог с радостью принял его дар.','Младший сын Адама и Евы, его убил старший брат.'],q:'Кем был по занятию старший брат Авеля?',a:'Земледельцем'},
+{n:'Иов',t:'ВЗ',r:'Книга Иова',c:['Жил в земле Уц и был непорочен и справедлив.','У него было семь сыновей, три дочери и очень много скота.','За один день он потерял всё имущество и детей.','Его тело покрылось болячками, но он не отрёкся от Бога.','Сказал: «Господь дал, Господь и взял», и Бог вернул ему вдвое больше.'],q:'Сколько друзей пришло утешать Иова?',a:'Трое: Елифаз, Вилдад и Софар'},
+{n:'Иисус Христос',t:'НЗ',r:'Евангелия',c:['В двенадцать лет беседовал с учителями в храме, и все удивлялись Его мудрости.','Вырос в Назарете в семье плотника.','Накормил пять тысяч человек пятью хлебами и двумя рыбками.','Исцелял больных, ходил по воде и говорил: «Пустите детей приходить ко Мне».','Сын Божий, родился в Вифлееме, умер на кресте и воскрес.'],q:'Сколько учеников-апостолов выбрал Иисус?',a:'Двенадцать'}
+];
+const KIDS=[
+{n:'Адам',e:'🌳',k:'Самый первый человек. Бог поселил его в красивом саду.'},
+{n:'Ева',e:'🍎',k:'Самая первая женщина, мама всех людей.'},
+{n:'Ной',e:'🚢',k:'Построил большой корабль и спас всех зверей от потопа.'},
+{n:'Авраам',e:'⭐',k:'Бог сказал ему: посмотри на звёзды — столько у тебя будет детей и внуков.'},
+{n:'Иосиф',e:'🧥',k:'Папа подарил ему красивую разноцветную одежду.'},
+{n:'Моисей',e:'🧺',k:'Малышом плыл в корзинке по реке, а потом вывел свой народ из Египта.'},
+{n:'Самсон',e:'💪',k:'Самый сильный человек с длинными-длинными волосами.'},
+{n:'Давид',e:'🪨',k:'Маленький пастушок, который победил великана.'},
+{n:'Соломон',e:'👑',k:'Самый мудрый царь.'},
+{n:'Илия',e:'🔥',k:'Улетел на небо в огненной колеснице.'},
+{n:'Иона',e:'🐋',k:'Его проглотила огромная рыба.'},
+{n:'Даниил',e:'🦁',k:'Сидел в яме со львами, а львы его не тронули.'},
+{n:'Мария',e:'👶',k:'Мама Иисуса.'},
+{n:'Закхей',e:'🌿',k:'Маленький человек залез на дерево, чтобы увидеть Иисуса.'},
+{n:'Пётр',e:'🎣',k:'Рыбак, который шёл по воде к Иисусу.'},
+{n:'Иисус',e:'✝️',k:'Сын Божий. Родился в яслях и очень любит детей.'}
+];
+const P=[
+{t:'Ребус',q:'🌲 🐺 🍉',h:'Сложи первые буквы картинок',a:'ЕВА',x:'Ель, Волк, Арбуз'},
+{t:'Ребус',q:'🍉 🏠 🍉 ⚽',h:'Сложи первые буквы картинок',a:'АДАМ',x:'Арбуз, Дом, Арбуз, Мяч'},
+{t:'Ребус',q:'🦃 ☁️ 👃 🍉',h:'Сложи первые буквы картинок',a:'ИОНА',x:'Индюк, Облако, Нос, Арбуз'},
+{t:'Ребус',q:'🏠 🍉 🐺 🦃 🏠',h:'Сложи первые буквы картинок',a:'ДАВИД',x:'Дом, Арбуз, Волк, Индюк, Дом'},
+{t:'Ребус',q:'⚽ 🍉 🚀 🦃 🍎',h:'Сложи первые буквы картинок',a:'МАРИЯ',x:'Мяч, Арбуз, Ракета, Индюк, Яблоко'},
+{t:'Ребус',q:'🐧 🎄 🎂 🚀',h:'Сложи первые буквы картинок',a:'ПЁТР',x:'Пингвин, Ёлка, Торт, Ракета'},
+{t:'Анаграмма',q:'Й О Н',h:'Переставь буквы и получи имя героя',a:'НОЙ',x:''},
+{t:'Анаграмма',q:'Д И В А Д',h:'Переставь буквы и получи имя героя',a:'ДАВИД',x:''},
+{t:'Анаграмма',q:'В О И',h:'Переставь буквы и получи имя героя',a:'ИОВ',x:''},
+{t:'Анаграмма',q:'Л Е В А П',h:'Переставь буквы и получи имя героя',a:'ПАВЕЛ',x:''},
+{t:'Анаграмма',q:'Е Й С И М О',h:'Переставь буквы и получи имя героя',a:'МОИСЕЙ',x:''},
+{t:'Пропущенные буквы',q:'А _ Р А _ М',h:'Какие буквы потерялись?',a:'АВРААМ',x:''},
+{t:'Пропущенные буквы',q:'С _ Л О _ О Н',h:'Какие буквы потерялись?',a:'СОЛОМОН',x:''},
+{t:'Пропущенные буквы',q:'З _ К _ Е Й',h:'Какие буквы потерялись?',a:'ЗАКХЕЙ',x:''},
+{t:'Пропущенные буквы',q:'Е _ Ф _ Р Ь',h:'Какие буквы потерялись?',a:'ЕСФИРЬ',x:''},
+{t:'Кто лишний?',q:'Пётр · Андрей · Иоанн · Голиаф',h:'Кто здесь не на своём месте и почему?',a:'Голиаф',x:'Остальные — апостолы Иисуса, а Голиаф — великан, которого победил Давид.'},
+{t:'Кто лишний?',q:'Каин · Авель · Сиф · Исаак',h:'Кто здесь не на своём месте и почему?',a:'Исаак',x:'Каин, Авель и Сиф — сыновья Адама и Евы, а Исаак — сын Авраама.'},
+{t:'Кто лишний?',q:'Ковчег · Голубь · Радуга · Праща',h:'Что здесь из другой истории?',a:'Праща',x:'Праща — из истории Давида, остальное — из истории Ноя.'},
+{t:'Кто лишний?',q:'Лев · Ров · Царь Дарий · Кит',h:'Что здесь из другой истории?',a:'Кит',x:'Кит (большая рыба) — из истории Ионы, остальное — из истории Даниила.'},
+{t:'Чей предмет?',q:'Лестница до неба (во сне)',h:'Кто из героев это видел или держал в руках?',a:'Иаков',x:'Бытие 28'},
+{t:'Чей предмет?',q:'Посох, который стал змеем',h:'Кто из героев это видел или держал в руках?',a:'Моисей',x:'Исход 4'},
+{t:'Чей предмет?',q:'Шерстяное руно и роса',h:'Кто из героев это видел или держал в руках?',a:'Гедеон',x:'Судьи 6'},
+{t:'Чей предмет?',q:'Пять хлебов и две рыбки',h:'Чей это был обед, которым Иисус накормил тысячи людей?',a:'Мальчика',x:'Иоанна 6:9'},
+{t:'Загадка',q:'Строил он ковчег большой,\nЗвал зверей к себе домой.\nСорок дней шёл сильный дождь —\nКто же это? Ты поймёшь!',h:'Отгадай героя',a:'НОЙ',x:''},
+{t:'Загадка',q:'Был малыш в корзинке,\nПлыл он по реке.\nВырос — вывел свой народ\nС посохом в руке.',h:'Отгадай героя',a:'МОИСЕЙ',x:''},
+{t:'Загадка',q:'Он пастушком простым был,\nВеликана победил.\nКамень, праща и молитва —\nВот и выиграна битва!',h:'Отгадай героя',a:'ДАВИД',x:''},
+{t:'Загадка',q:'Не послушался пророк,\nСел в корабль — и наутёк.\nРыба вдруг его взяла,\nТри денька в себе несла.',h:'Отгадай героя',a:'ИОНА',x:''}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HU=[
+{n:'Odam',r:'Ibtido 2–3',c:['Uning ismi “inson” degani, u tuproqdan olingan.','U barcha hayvonlar va qushlarga nom bergan.','Hayot daraxti o‘sgan go‘zal bog‘da yashagan.','Xudo uni yer tuprog‘idan yaratib, unga hayot nafasini puflagan.','Yer yuzidagi eng birinchi inson.'],q:'Odam va Havoning uchinchi o‘g‘lining ismi nima edi?',a:'Shet'},
+{n:'Havo',r:'Ibtido 2–3',c:['Uning ismi “hayot” degani.','Qobil va Hobilning onasi.','Bog‘da u bilan ilon gaplashgan.','Xudo uni erining qovurg‘asidan yaratgan.','Yer yuzidagi eng birinchi ayol.'],q:'Xudo Adan bog‘ida qaysi daraxtning mevasini yeyishni man qilgan edi?',a:'Yaxshilik va yomonlikni bilish daraxtining'},
+{n:'Nuh',r:'Ibtido 6–9',c:['Uning uch o‘g‘li bor edi: Som, Xom va Yafas.','U derazadan qarg‘a va kaptarni qo‘yib yuborgan.','Kaptar unga zaytun bargini olib kelgan.','Xudoning amri bilan ulkan yog‘och kema qurgan.','Oilasi va hayvonlar bilan to‘fondan qutulib, so‘ng kamalakni ko‘rgan.'],q:'To‘fon paytida yomg‘ir necha kun-u necha kecha yoqqan?',a:'40 kun-u 40 kecha'},
+{n:'Ibrohim',r:'Ibtido 12–22',c:['Xaldeylarning Ur shahridan chiqqan.','Xudo uning ismini o‘zgartirgan — avval uni Abram deb chaqirishgan.','Xudo unga: “Yulduzlarga qara — nasling shuncha ko‘p bo‘ladi”, degan.','100 yoshida ota bo‘lgan.','Ishoqning otasi, uni “imon otasi” deb atashadi.'],q:'Ibrohimning Sado‘mda yashagan jiyanining ismi nima edi?',a:'Lut'},
+{n:'Sora',r:'Ibtido 17–21',c:['Avval uning ismi Saroy edi, lekin Xudo unga yangi ism bergan.','Keksaygan chog‘ida ham juda go‘zal edi.','Xudoning o‘g‘il haqidagi va’dasini eshitib, kulib yuborgan.','Ibrohimning xotini.','90 yoshida Ishoqning onasi bo‘lgan.'],q:'Ishoq tug‘ilganda Sora necha yoshda edi?',a:'90 yoshda'},
+{n:'Ishoq',r:'Ibtido 21–27',c:['Uning ismi “kulgi” degani.','Otasining xizmatkori unga quduq yonida xotin topgan.','U egizaklar — Esov va Yoqubning otasi bo‘lgan.','Otasi uni Moriyo tog‘iga olib borgan, lekin Xudo uning o‘rniga qo‘chqor bergan.','Ibrohim va Soraning o‘g‘li, ular juda keksayganda tug‘ilgan.'],q:'Ishoqning xotinining ismi nima edi?',a:'Rivqo'},
+{n:'Yoqub',r:'Ibtido 25–35',c:['Sevimli Rohilaga uylanish uchun 14 yil ishlagan.','Tushida yerdan osmongacha bo‘lgan, farishtalar yurgan narvonni ko‘rgan.','Akasidan to‘ng‘ichlik huquqini yasmiq sho‘rvaga sotib olgan.','Xudo unga yangi ism bergan — Isroil.','Esovning egizak ukasi.'],q:'Yoqubning nechta o‘g‘li bor edi?',a:'12 ta o‘g‘il'},
+{n:'Yusuf',r:'Ibtido 37–50',c:['Fir’avnning semiz va oriq sigirlar haqidagi tushini ta’bir qilgan.','Nohaq Misr zindoniga tushgan.','Akalari hasad qilib, uni qullikka sotib yuborishgan.','Otasi unga rang-barang to‘n sovg‘a qilgan.','Yoqubning sevimli o‘g‘li, keyinchalik Misrning hukmdori bo‘lgan.'],q:'Yusufning eng kichik ukasining ismi nima edi?',a:'Benyamin'},
+{n:'Muso',r:'Chiqish 2–20',c:['Midiyon yurtida qirq yil qo‘y boqqan.','Xudo u bilan yonayotgan, lekin kuymayotgan butadan gaplashgan.','Chaqaloqligida uni Nil daryosida savatchaga yashirishgan.','Uning hassasi orqali Xudo Qizil dengizni ikkiga bo‘lgan.','Xalqni Misrdan olib chiqqan va O‘n amrni olgan.'],q:'Uning o‘rniga gapirgan akasining ismi nima edi?',a:'Horun'},
+{n:'Yoshua',r:'Yoshua 1–10',c:['Musoning sodiq yordamchisi edi.','O‘n ikki josusdan biri bo‘lib, devqomat odamlardan qo‘rqmagan.','Xalqni Iordan daryosidan olib o‘tgan, suv ikkiga ajralgan.','Uning ibodati bilan quyosh to‘xtab qolgan.','Xalq shaharni yetti kun aylanib chiqqach, Iyerixon devorlari qulagan.'],q:'Josuslarni yashirgan Iyerixonlik ayolning ismi nima edi?',a:'Raxab'},
+{n:'Gido‘n',r:'Hakamlar 6–7',c:['Farishta uni yashirinib, sharob chuquri ichida bug‘doy yanchayotganda topgan.','Xudodan jun va shudring bilan alomat so‘ragan.','Xudo g‘alaba Unga tegishli bo‘lishi uchun uning qo‘shinini kamaytirishni buyurgan.','Uning askarlari karnay, ko‘za va mash’allar bilan dushmanni yenggan.','Midiyonliklarni yenggan Isroil hakami.'],q:'Gido‘nda nechta askar qolgan edi?',a:'300 askar'},
+{n:'Shimsho‘n',r:'Hakamlar 13–16',c:['Farishta uning ota-onasiga u tug‘ilganidan nazir bo‘lishini aytgan.','Filistlarga topishmoq aytishni yaxshi ko‘rgan.','Yosh sherni yalang qo‘llari bilan yenggan.','Dalila ismli ayol uning sirini bilib olgan.','Uning ulkan kuchi uzun sochlari bilan bog‘liq edi.'],q:'Shimsho‘n ming filistni nima bilan yenggan?',a:'Eshakning jag‘ suyagi bilan'},
+{n:'Rut',r:'Rut kitobi',c:['U Mo‘ab yurtidan edi.','“Sening xalqing — mening xalqim, sening Xudoying — mening Xudoyim bo‘ladi”, degan.','Boy odamning dalasida boshoq tergan.','Boazga turmushga chiqqan.','Shoh Dovudning katta buvisi.'],q:'Rutning qaynonasining ismi nima edi?',a:'Naomi'},
+{n:'Shomuil',r:'1 Shomuil 1–16',c:['Onasi o‘g‘il so‘rab shunday qizg‘in ibodat qilganki, ruhoniy uni mast deb o‘ylagan.','Bolaligida Xudoning uyida ruhoniy Eli bilan yashab, xizmat qilgan.','Kechasi uch marta kimdir uni chaqirganini eshitib, Eli chaqiryapti deb o‘ylagan.','Xudoga: “Gapir, Egam, quling eshityapti”, deb javob bergan.','Shoulni, keyin yosh Dovudni shoh qilib moy surtgan payg‘ambar.'],q:'Shomuilning onasining ismi nima edi?',a:'Xanno'},
+{n:'Dovud',r:'1 Shomuil 16–17',c:['Essayning sakkiz o‘g‘lining eng kichigi.','Shoh Shoul uchun arfa chalgan.','Ko‘plab Zaburlarni yozgan, masalan, “Egam — Cho‘ponimdir”.','Cho‘pon bo‘lib, qo‘ylarni sher va ayiqdan himoya qilgan.','Devqomat Go‘liyotni sopqon va tosh bilan yenggan.'],q:'Shoh Shoulning o‘g‘li, Dovudning eng yaqin do‘stining ismi nima edi?',a:'Yo‘natan'},
+{n:'Sulaymon',r:'1 Podshohlar 3–10',c:['Shoh Dovud va Botshebaning o‘g‘li.','Ko‘plab hikmatli so‘zlarni yozgan.','Quddusda go‘zal ma’bad qurgan.','Bir chaqaloq ustida bahslashgan ikki ayolni hukm qilgan.','Xudodan donolik so‘ragan va shohlarning eng donosi bo‘lgan.'],q:'Uni topishmoqlar bilan sinash uchun uzoqdan qaysi malika kelgan?',a:'Saba malikasi'},
+{n:'Ilyos',r:'1 Podshohlar 17 – 2 Podshohlar 2',c:['Tishbelik payg‘ambar.','Qarg‘alar unga non va go‘sht olib kelgan.','U yordam bergan beva ayolning uni va yog‘i tugamagan.','Uning ibodati bilan Karmil tog‘ida osmondan olov tushgan.','Olovli aravada osmonga olib ketilgan.'],q:'Ilyosning shogirdi bo‘lib, uning chakmonini olgan kim edi?',a:'Elishay'},
+{n:'Yunus',r:'Yunus kitobi',c:['Xudo unga soya bo‘lsin deb o‘simlik o‘stirgan.','Xudo uni katta shaharga va’z qilishga yuborgan, u esa boshqa tomonga suzib ketgan.','Bo‘ron paytida dengizchilar uni dengizga tashlashgan.','Uch kun-u uch kecha qorong‘ilikda ibodat qilgan.','Uni ulkan baliq yutib yuborgan.'],q:'Xudo Yunusni qaysi shaharga yuborgan edi?',a:'Naynavo'},
+{n:'Doniyor',r:'Doniyor 1–6',c:['Bobilda unga yangi ism berishgan — Baltazar.','Shohning taomidan voz kechib, faqat sabzavot yegan.','Devordagi sirli yozuvni o‘qib bergan.','Taqiqlangan bo‘lsa ham, kuniga uch marta ibodat qilgan.','Uni sherlar chuquriga tashlashgan, lekin Xudo sherlarning og‘zini yopgan.'],q:'Olovli o‘choqqa tashlangan Doniyorning uch do‘stining ismlari qanday?',a:'Shadrak, Meshak va Abadnago'},
+{n:'Ester',r:'Ester kitobi',c:['Yetim edi, uni amakivachchasi tarbiyalagan.','Yovuz Homon uning xalqini yo‘q qilmoqchi bo‘lgan.','Shoh huzuriga chaqiruvsiz borib: “Halok bo‘lsam, halok bo‘laman”, degan.','Fors shohi uni ko‘p qizlar orasidan tanlagan.','Fors malikasi bo‘lib, o‘z xalqini qutqargan.'],q:'Esterni tarbiyalagan amakivachchasining ismi nima edi?',a:'Mordaxay'},
+{n:'Maryam',r:'Luqo 1–2',c:['Nosira degan shaharchada yashagan.','Duradgor Yusufga unashtirilgan edi.','Jabroil farishta unga ajoyib xabar olib kelgan.','Chaqaloqni Baytlahmda oxurga yotqizgan.','Isoning onasi.'],q:'Maryamning qarindoshi, Yahyo cho‘mdiruvchining onasining ismi nima edi?',a:'Elizabet'},
+{n:'Yahyo cho‘mdiruvchi',r:'Matto 3',c:['Ruhoniy Zakariyo va Elizabetning o‘g‘li.','Tuya junidan kiyim kiygan.','Chigirtka va yovvoyi asal bilan oziqlangan.','Cho‘lda: “Tavba qilinglar!”, deb va’z qilgan.','Odamlarni daryoda cho‘mdirgan va bir kuni Isoning O‘zini ham cho‘mdirgan.'],q:'U Isoni qaysi daryoda cho‘mdirgan?',a:'Iordan daryosida'},
+{n:'Butrus',r:'Matto 14; Luqo 22',c:['Uning birodari — havoriy Andriy.','Uning yangi ismi “tosh” degani.','Qayiqdan tushib, suv ustida Iso tomon yurgan.','Xo‘roz qichqirmasdan oldin Isodan uch marta tongan.','O‘n ikki havoriydan biri bo‘lgan baliqchi.'],q:'Butrusning avvalgi ismi nima edi?',a:'Shimo‘n'},
+{n:'Zakkay',r:'Luqo 19',c:['Soliqchilarning boshlig‘i edi.','Juda boy edi.','Mol-mulkining yarmini kambag‘allarga berishga va xafa qilganlarga to‘rt barobar qaytarishga va’da bergan.','Bo‘yi past edi.','Isoni ko‘rish uchun daraxtga chiqqan.'],q:'Zakkay qaysi shaharda yashagan?',a:'Iyerixonda'},
+{n:'Pavlus',r:'Havoriylar 9',c:['Chodir tikishni bilardi.','Tarsus shahridan edi.','Jamoatlarga ko‘plab maktublar yozgan.','Damashqqa ketayotib, yorqin nurdan ko‘r bo‘lib qolgan.','Imonlilarni quvg‘in qilgan odamdan buyuk havoriyga aylangan.'],q:'Pavlusning avvalgi ismi nima edi?',a:'Shoul'},
+{n:'Qobil',r:'Ibtido 4',c:['Dehqon bo‘lib, yer ishlagan.','Xudoga yer hosilidan hadya keltirgan, lekin Xudo uni qabul qilmagan.','Xudo uni ogohlantirgan: “Gunoh eshik oldida poylab yotibdi, sen esa uni yengishing kerak”.','Xudoning “Ukang qayerda?” degan savoliga: “Men ukamning qo‘riqchisimanmi?”, deb javob bergan.','Odam va Havoning to‘ng‘ich o‘g‘li, hasad qilib ukasini o‘ldirgan.'],q:'Qobilning ukasi kim bo‘lib ishlagan?',a:'Qo‘y boquvchi cho‘pon'},
+{n:'Hobil',r:'Ibtido 4; Ibroniylarga 11',c:['Uning imoni haqida Ibroniylarga maktubda aytilgan.','Qo‘y boquvchi cho‘pon edi.','Xudoga suruvining eng yaxshi to‘ng‘ich qo‘zilarini hadya qilgan.','Xudo uning hadyasini mamnuniyat bilan qabul qilgan.','Odam va Havoning kichik o‘g‘li, uni akasi o‘ldirgan.'],q:'Hobilning akasi kim bo‘lib ishlagan?',a:'Dehqon'},
+{n:'Ayub',r:'Ayub kitobi',c:['Uz yurtida yashagan, beayb va solih odam edi.','Uning yetti o‘g‘li, uch qizi va juda ko‘p chorvasi bor edi.','Bir kunda butun mol-mulki va farzandlaridan ayrilgan.','Badani yaralar bilan qoplangan, lekin u Xudodan yuz o‘girmagan.','“Egam berdi, Egam oldi”, degan va Xudo unga ikki barobar ko‘p qaytargan.'],q:'Ayubni yupatgani nechta do‘sti kelgan?',a:'Uchta: Elifaz, Bildad va Zofar'},
+{n:'Iso Masih',r:'Injil',c:['O‘n ikki yoshida ma’badda ustozlar bilan suhbatlashgan, hamma Uning donoligidan hayratlangan.','Nosirada duradgor oilasida o‘sgan.','Besh non va ikki baliq bilan besh ming kishini to‘ydirgan.','Kasallarni shifolagan, suv ustida yurgan va: “Bolalarni Mening oldimga kelishiga qo‘yib beringlar”, degan.','Xudoning O‘g‘li, Baytlahmda tug‘ilgan, xochda o‘lgan va tirilgan.'],q:'Iso nechta shogird-havoriy tanlagan?',a:'O‘n ikkita'}
+];
+const KU=[
+{n:'Odam',k:'Eng birinchi inson. Xudo uni go‘zal bog‘ga joylagan.'},
+{n:'Havo',k:'Eng birinchi ayol, barcha odamlarning onasi.'},
+{n:'Nuh',k:'Katta kema qurib, barcha hayvonlarni to‘fondan qutqargan.'},
+{n:'Ibrohim',k:'Xudo unga: “Yulduzlarga qara — bolalaring va nevaralaring shuncha ko‘p bo‘ladi”, degan.'},
+{n:'Yusuf',k:'Otasi unga chiroyli rang-barang to‘n sovg‘a qilgan.'},
+{n:'Muso',k:'Chaqaloqligida savatchada daryoda suzgan, keyin xalqini Misrdan olib chiqqan.'},
+{n:'Shimsho‘n',k:'Uzun-uzun sochli eng kuchli odam.'},
+{n:'Dovud',k:'Pahlavonni yenggan kichkina cho‘pon bola.'},
+{n:'Sulaymon',k:'Eng dono shoh.'},
+{n:'Ilyos',k:'Olovli aravada osmonga uchib ketgan.'},
+{n:'Yunus',k:'Uni ulkan baliq yutib yuborgan.'},
+{n:'Doniyor',k:'Sherlar bilan chuqurda o‘tirgan, sherlar unga tegmagan.'},
+{n:'Maryam',k:'Isoning onasi.'},
+{n:'Zakkay',k:'Isoni ko‘rish uchun daraxtga chiqqan bo‘yi past odam.'},
+{n:'Butrus',k:'Suv ustida Iso tomon yurgan baliqchi.'},
+{n:'Iso',k:'Xudoning O‘g‘li. Oxurda tug‘ilgan va bolalarni juda yaxshi ko‘radi.'}
+];
+const RB='Rasmlarning birinchi harflarini qo‘shing',AN='Harflar o‘rnini almashtirib, qahramon ismini toping',MS='Qaysi harflar tushib qolgan?',OD='Bu yerda kim o‘z o‘rnida emas va nima uchun?',OD2='Bu yerda qaysi biri boshqa voqeadan?',WH='Qahramonlardan kim buni ko‘rgan yoki qo‘lida ushlagan?',RD='Qahramonni toping';
+const PU=[
+{t:'Rebus',q:'🍞 🏠 🌙',h:RB,a:'NUH',x:'Non, Uy, Hilol'},
+{t:'Rebus',q:'🍎 🌳 🐻 🐱',h:RB,a:'ODAM',x:'Olma, Daraxt, Ayiq, Mushuk'},
+{t:'Rebus',q:'⭐ 🏠 🍞 🏠 🥕',h:RB,a:'YUNUS',x:'Yulduz, Uy, Non, Uy, Sabzi'},
+{t:'Rebus',q:'🌳 🍎 🪁 🏠 🌳',h:RB,a:'DOVUD',x:'Daraxt, Olma, Varrak, Uy, Daraxt'},
+{t:'Rebus',q:'🐱 🏠 🥕 🍎',h:RB,a:'MUSO',x:'Mushuk, Uy, Sabzi, Olma'},
+{t:'Rebus',q:'🐍 🥕 🍎',h:RB,a:'ISO',x:'Ilon, Sabzi, Olma'},
+{t:'Anagramma',q:'H U N',h:AN,a:'NUH',x:''},
+{t:'Anagramma',q:'V U D O D',h:AN,a:'DOVUD',x:''},
+{t:'Anagramma',q:'B U Y A',h:AN,a:'AYUB',x:''},
+{t:'Anagramma',q:'L U S P A V',h:AN,a:'PAVLUS',x:''},
+{t:'Anagramma',q:'O S U M',h:AN,a:'MUSO',x:''},
+{t:'Tushib qolgan harflar',q:'I B _ O H I _',h:MS,a:'IBROHIM',x:''},
+{t:'Tushib qolgan harflar',q:'S U L _ Y M _ N',h:MS,a:'SULAYMON',x:''},
+{t:'Tushib qolgan harflar',q:'Z A _ K A _',h:MS,a:'ZAKKAY',x:''},
+{t:'Tushib qolgan harflar',q:'E S _ E R',h:MS,a:'ESTER',x:''},
+{t:'Kim ortiqcha?',q:'Butrus · Andriy · Yuhanno · Go‘liyot',h:OD,a:'Go‘liyot',x:'Qolganlari — Isoning havoriylari, Go‘liyot esa Dovud yenggan pahlavon.'},
+{t:'Kim ortiqcha?',q:'Qobil · Hobil · Shet · Ishoq',h:OD,a:'Ishoq',x:'Qobil, Hobil va Shet — Odam va Havoning o‘g‘illari, Ishoq esa Ibrohimning o‘g‘li.'},
+{t:'Kim ortiqcha?',q:'Kema · Kaptar · Kamalak · Sopqon',h:OD2,a:'Sopqon',x:'Sopqon — Dovud haqidagi voqeadan, qolganlari — Nuh haqidagi voqeadan.'},
+{t:'Kim ortiqcha?',q:'Sher · Chuqur · Shoh Doro · Kit',h:OD2,a:'Kit',x:'Kit (katta baliq) — Yunus haqidagi voqeadan, qolganlari — Doniyor haqidagi voqeadan.'},
+{t:'Kimning narsasi?',q:'Osmongacha narvon (tushida)',h:WH,a:'Yoqub',x:'Ibtido 28'},
+{t:'Kimning narsasi?',q:'Ilonga aylangan hassa',h:WH,a:'Muso',x:'Chiqish 4'},
+{t:'Kimning narsasi?',q:'Jun va shudring',h:WH,a:'Gido‘n',x:'Hakamlar 6'},
+{t:'Kimning narsasi?',q:'Besh non va ikki baliq',h:'Iso minglab odamlarni to‘ydirgan bu taom kimniki edi?',a:'Bir bolaning',x:'Yuhanno 6:9'},
+{t:'Topishmoq',q:'Katta kema qurdi u,\nHayvonlarni chaqirdi.\nQirq kun yomg‘ir yog‘di-yu,\nKim ularni qutqardi?',h:RD,a:'NUH',x:''},
+{t:'Topishmoq',q:'Savatchada chaqaloq\nDaryo bo‘ylab suzib ketdi.\nKatta bo‘lib, xalqini\nMisr yurtidan olib chiqdi.',h:RD,a:'MUSO',x:''},
+{t:'Topishmoq',q:'Oddiy cho‘pon bola edi,\nPahlavonni yengdi u.\nSopqon, tosh-u ibodat —\nAyt-chi, kim edi bu bola?',h:RD,a:'DOVUD',x:''},
+{t:'Topishmoq',q:'Payg‘ambar Xudodan qochdi,\nKemaga chiqib ketdi.\nUlkan baliq uni yutdi,\nUch kun qornida o‘tirdi.',h:RD,a:'YUNUS',x:''}
+];
+const T={
+ru:{title:'Угадай библейского героя',set:'Команды и настройки',end:'Итоги',lang:'O‘zbekcha',tabs:['Угадай героя','Для малышей','Ребусы и головоломки'],turn:'ход',ot:'Ветхий Завет',nt:'Новый Завет',kid:'Для малышей',card:'Карточка',puzzle:'Головоломка',nobody:'никто',who:'Кто это?',clue:(i,p)=>`Подсказка ${i} — ${p} очк.`,now:'очков сейчас',gold:'Золотая карточка ×2',ans:'Отвечает:',sec:'сек.',yes:'Правильно!',no:'Неправильно — ход дальше',more:p=>`Ещё подсказка (−${p})`,show:'Показать ответ',bq:'Бонусный вопрос (+2)',closeCard:'Закрыть карточку',bonus:'Бонус:',answer:'Ответ:',nobodyClose:'Никто — закрыть',got:(p,n)=>`+${p} очк. команде «${n}»`,next:'Дальше',sN:'Сколько команд',sNames:'Названия команд',sSet:'Какие герои (в основной игре)',all:n=>`Все (${n})`,otOnly:'Только Ветхий Завет',ntOnly:'Только Новый Завет',sSec:'Таймер, секунд (0 — без таймера)',saveNames:'Сохранить названия',newGame:'Новая игра',cancel:'Отмена',help:'«Сохранить названия» меняет имена и таймер, не сбрасывая очки. «Новая игра» перемешивает все карточки (героев, малышей и головоломки) и обнуляет счёт.',win:n=>`Победа: ${n}!`,and:' и ',starting:'Игра только начинается',back:'Вернуться к игре',team:'Команда',minus:'Минус очко',plus:'Плюс очко',
+rules:{heroes:'<b>Как играть.</b> Команда, чей ход, выбирает карточку. Ведущий читает первую подсказку — за верный ответ 5 очков. Каждая следующая подсказка стоит на очко меньше. Неверный ответ — ход и новая подсказка переходят к следующей команде. После ответа можно задать бонусный вопрос (+2). Золотая карточка удваивает очки. Клавиши: пробел — ещё подсказка, Enter — показать ответ.',kids:'<b>Для малышей.</b> Ведущий читает короткую подсказку и показывает картинку. Дети выбирают одно из трёх имён. Угадали — 1 очко. Ошиблись — имя гаснет, и отвечает следующая команда.',puz:'<b>Головоломки.</b> Ребусы, анаграммы, пропущенные буквы, «кто лишний», загадки. Какая команда первой решит — получает 2 очка. Ведущий открывает ответ и отдаёт очки.'}},
+uz:{title:'Bibliya qahramonini top',set:'Jamoalar va sozlamalar',end:'Natijalar',lang:'Русский',tabs:['Qahramonni top','Kichkintoylar uchun','Rebuslar va boshqotirmalar'],turn:'navbat',ot:'Eski Ahd',nt:'Yangi Ahd',kid:'Kichkintoylar uchun',card:'Karta',puzzle:'Boshqotirma',nobody:'hech kim',who:'Bu kim?',clue:(i,p)=>`${i}-ishora — ${p} ball`,now:'ball hozir',gold:'Oltin karta ×2',ans:'Javob beradi:',sec:'soniya',yes:'To‘g‘ri!',no:'Noto‘g‘ri — navbat keyingisiga',more:p=>`Yana ishora (−${p})`,show:'Javobni ko‘rsatish',bq:'Bonus savol (+2)',closeCard:'Kartani yopish',bonus:'Bonus:',answer:'Javob:',nobodyClose:'Hech kim — yopish',got:(p,n)=>`«${n}» jamoasiga +${p} ball`,next:'Keyingisi',sN:'Nechta jamoa',sNames:'Jamoalar nomlari',sSet:'Qaysi qahramonlar (asosiy o‘yinda)',all:n=>`Hammasi (${n})`,otOnly:'Faqat Eski Ahd',ntOnly:'Faqat Yangi Ahd',sSec:'Taymer, soniya (0 — taymersiz)',saveNames:'Nomlarni saqlash',newGame:'Yangi o‘yin',cancel:'Bekor qilish',help:'«Nomlarni saqlash» ballarni o‘chirmasdan nomlar va taymerni o‘zgartiradi. «Yangi o‘yin» barcha kartalarni (qahramonlar, kichkintoylar va boshqotirmalar) aralashtiradi va hisobni nolga tushiradi.',win:n=>`G‘alaba: ${n}!`,and:' va ',starting:'O‘yin endi boshlanmoqda',back:'O‘yinga qaytish',team:'Jamoa',minus:'Bir ball ayirish',plus:'Bir ball qo‘shish',
+rules:{heroes:'<b>Qanday o‘ynaladi.</b> Navbati kelgan jamoa kartani tanlaydi. Boshlovchi birinchi ishorani o‘qiydi — to‘g‘ri javob uchun 5 ball. Har bir keyingi ishora bir ball kamroq. Noto‘g‘ri javobda navbat va yangi ishora keyingi jamoaga o‘tadi. Javobdan keyin bonus savol berish mumkin (+2). Oltin karta ballni ikki baravar qiladi. Tugmalar: probel — yana ishora, Enter — javobni ko‘rsatish.',kids:'<b>Kichkintoylar uchun.</b> Boshlovchi qisqa ishorani o‘qiydi va rasmni ko‘rsatadi. Bolalar uchta ismdan birini tanlaydi. Topishsa — 1 ball. Xato qilishsa, ism o‘chadi va keyingi jamoa javob beradi.',puz:'<b>Boshqotirmalar.</b> Rebuslar, anagrammalar, tushib qolgan harflar, «kim ortiqcha», topishmoqlar. Qaysi jamoa birinchi yechsa, 2 ball oladi. Boshlovchi javobni ochadi va ballni beradi.'}}
+};
+let S,cur=null,tick=null,left=0;
+const KPTS=1,PPTS=2;
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const uz=()=>S&&S.lang==='uz';
+const L=()=>T[uz()?'uz':'ru'];
+const hero=i=>uz()?{...H[i],...HU[i]}:H[i];
+const kid=i=>uz()?{...KIDS[i],...KU[i]}:KIDS[i];
+const puz=i=>({...P[i],...(uz()?PU[i]:{}),kind:P[i].t});
+function fresh(n,names,sec,set){
+  const ids=shuf(H.map((h,i)=>i).filter(i=>set==='all'||H[i].t===set));
+  const gold=shuf(ids).slice(0,Math.max(1,Math.round(ids.length/8)));
+  return{teams:Array.from({length:n},(_,i)=>({name:names[i]||L().team+' '+(i+1),score:0,color:COLORS[i]})),turn:0,order:ids,used:{},gold,sec,set,mode:S?.mode||'heroes',lang:S?.lang||'ru',korder:shuf(KIDS.map((k,i)=>i)),kused:{},porder:shuf(P.map((p,i)=>i)),pused:{}};
+}
+function save(){try{localStorage.setItem('bh-game',JSON.stringify(S))}catch(e){}}
+function start(data){
+  S=data&&data.teams?data:null;
+  if(!S){try{S=JSON.parse(localStorage.getItem('bh-game'))}catch(e){}}
+  if(!S||!S.teams)S=fresh(3,['Ковчег','Звёзды','Маслина'],30,'all');
+  S.mode=S.mode||'heroes';S.lang=S.lang||'ru';S.kused=S.kused||{};S.pused=S.pused||{};
+  if(!S.korder||S.korder.length!==KIDS.length)S.korder=shuf(KIDS.map((k,i)=>i));
+  if(!S.porder||S.porder.length!==P.length)S.porder=shuf(P.map((p,i)=>i));
+  const missing=H.map((h,i)=>i).filter(i=>!S.order.includes(i)&&(S.set==='all'||!S.set||H[i].t===S.set));
+  S.order=S.order.concat(missing);
+  window.claude?.hot?.snapshot?.(()=>S);
+  render();
+}
+const starSvg='<svg class="st" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg>';
+function usedCard(u,label){const c=u>=0?S.teams[u]?.color:'#888';return`<button class="card used" style="--c:${c}" disabled><span class="tg">${u>=0?esc(S.teams[u]?.name||''):L().nobody}</span><span class="n">${esc(label)}</span></button>`}
+function staticText(){
+  const t=L();document.documentElement.lang=uz()?'uz':'ru';document.title=t.title;
+  $('#ttl').textContent=t.title;$('#bSet').textContent=t.set;$('#bEnd').textContent=t.end;$('#bLang').textContent=t.lang;
+  document.querySelectorAll('.tabs button').forEach((b,i)=>{b.textContent=t.tabs[i];b.setAttribute('aria-pressed',b.dataset.mode===S.mode)});
+  $('#rules').innerHTML=t.rules[S.mode];
+}
+function render(){
+  const t=L();staticText();
+  $('#teams').innerHTML=S.teams.map((tm,i)=>`<div class="team${i===S.turn?' on':''}" style="--c:${tm.color}"><span class="turn">${t.turn}</span><div class="nm">${esc(tm.name)}</div><div class="sc">${tm.score}</div><div class="adj"><button data-adj="${i}" data-d="-1" aria-label="${t.minus}">−</button><button data-adj="${i}" data-d="1" aria-label="${t.plus}">+</button></div></div>`).join('');
+  let html='';
+  if(S.mode==='heroes')html=S.order.map((id,k)=>S.used[id]!==undefined?usedCard(S.used[id],hero(id).n):`<button class="card" data-id="${id}" aria-label="${t.card} ${k+1}"><span class="tg">${H[id].t==='ВЗ'?t.ot:t.nt}</span>${starSvg}<span class="n">${k+1}</span></button>`).join('');
+  else if(S.mode==='kids')html=S.korder.map((id,k)=>S.kused[id]!==undefined?usedCard(S.kused[id],kid(id).n):`<button class="card kid" data-kid="${id}" aria-label="${t.card} ${k+1}"><span class="tg">${t.kid}</span><span class="n">${k+1}</span></button>`).join('');
+  else html=S.porder.map((id,k)=>S.pused[id]!==undefined?usedCard(S.pused[id],puz(id).a):`<button class="card puz" data-puz="${id}" aria-label="${t.puzzle} ${k+1}"><span class="tg">${esc(puz(id).t)}</span><span class="n">${k+1}</span></button>`).join('');
+  $('#board').innerHTML=html;
+  save();
+}
+// sounds
+let ac;function beep(f,d,type='sine',v=.15){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const win=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle'),i*110));
+const lose=()=>{beep(220,.35,'sawtooth',.08);setTimeout(()=>beep(165,.45,'sawtooth',.08),180)};
+function openCard(id){cur={kind:'hero',id,shown:1,turn:S.turn,phase:'clues',gold:S.gold.includes(id)};show()}
+function openKid(id){
+  const others=shuf(KIDS.map((k,i)=>i).filter(i=>i!==id)).slice(0,2);
+  cur={kind:'kid',id,turn:S.turn,phase:'q',opts:shuf([id,...others]),out:[]};show();
+}
+function openPuz(id){cur={kind:'puz',id,turn:S.turn,phase:'q'};show()}
+function show(){$('#ov').classList.add('show');beep(660,.15);if(cur.kind==='kid')clearInterval(tick);else resetTimer();draw()}
+const pts=()=>(6-cur.shown)*(cur.gold?2:1);
+function resetTimer(){clearInterval(tick);left=S.sec;if(!S.sec)return;tick=setInterval(()=>{left--;if(left<=0){left=0;clearInterval(tick);beep(140,.6,'square',.08)}else if(left<=5)beep(880,.06);drawTimer()},1000)}
+function drawTimer(){const el=$('#tm');if(!el)return;const f=S.sec?left/S.sec:0;el.querySelector('.t').textContent=left;el.querySelector('.ring').setAttribute('stroke-dasharray',`${f*176} 176`);el.classList.toggle('out',left===0)}
+const timerHtml=()=>S.sec?`<div class="timer" id="tm"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#7a2e1222" stroke-width="7"/><circle class="ring" cx="32" cy="32" r="28" fill="none" stroke="#7a2e12" stroke-width="7" stroke-linecap="round"/></svg><span class="t"></span><span>${L().sec}</span></div>`:'';
+const whoHtml=()=>{const tm=S.teams[cur.turn];return`<div class="who" style="--c:${tm.color}">${L().ans} ${esc(tm.name)}</div>`};
+const gotHtml=()=>cur.winner>=0?`<p class="ref"><b style="color:#0a6a33">${esc(L().got(cur.won,S.teams[cur.winner].name))}</b></p>`:'';
+const teamBtns=(a,p)=>S.teams.map((tm,i)=>`<button class="tb" style="--c:${tm.color}" data-a="${a}" data-t="${i}">+${p} ${esc(tm.name)}</button>`).join('');
+function draw(){
+  if(cur.kind==='kid')return drawKid();
+  if(cur.kind==='puz')return drawPuz();
+  const h=hero(cur.id),t=L();
+  if(cur.phase==='clues'){
+    const lis=h.c.map((c,i)=>i<cur.shown?`<li class="${i===cur.shown-1?'new':''}"><b>${i+1}</b><span>${esc(c)}</span></li>`:`<li class="lock"><b>${i+1}</b><span>${t.clue(i+1,(5-i)*(cur.gold?2:1))}</span></li>`).join('');
+    $('#sc').innerHTML=`<div><h2>${t.who}</h2><ol class="clues">${lis}</ol></div>
+    <div class="side">
+      <div class="pts"><span class="big">${pts()}</span><small>${t.now}${cur.gold?`<br><span class="gold">${t.gold}</span>`:''}</small></div>
+      ${whoHtml()}${timerHtml()}
+      <div class="acts">
+        <button class="yes" data-a="yes">${t.yes}</button>
+        <button class="no" data-a="no">${t.no}</button>
+        <button data-a="more" ${cur.shown>=5?'disabled':''}>${t.more(cur.gold?2:1)}</button>
+        <button data-a="show">${t.show}</button>
+      </div></div>`;
+    drawTimer();
+  }else{
+    let bonus='';
+    if(cur.phase==='reveal')bonus=`<div class="row"><button class="pri" data-a="bonus">${t.bq}</button><button data-a="close">${t.closeCard}</button></div>`;
+    else bonus=`<div class="bonus"><b>${t.bonus}</b> ${esc(h.q)}${cur.bonusA?`<div class="a">${t.answer} ${esc(h.a)}</div>`:''}</div>
+      <div class="row">${cur.bonusA?teamBtns('bpt',2)+`<button data-a="close">${t.nobodyClose}</button>`:`<button class="pri" data-a="bans">${t.show}</button>`}</div>`;
+    $('#sc').innerHTML=`<div class="reveal"><div class="medal">${esc(h.n[0])}</div><p class="name">${esc(h.n)}</p><p class="ref">${esc(h.r)}</p>${gotHtml()}${bonus}</div>`;
+  }
+}
+function drawKid(){
+  const k=kid(cur.id),t=L();
+  if(cur.phase==='q'){
+    $('#sc').innerHTML=`<div class="kq"><div class="medal emo">${k.e}</div><p class="kclue">${esc(k.k)}</p></div>
+    <div class="side">${whoHtml()}<div class="acts">${cur.opts.map(o=>`<button class="opt" data-a="opt" data-o="${o}" ${cur.out.includes(o)?'disabled':''}>${esc(kid(o).n)}</button>`).join('')}</div>
+    <button data-a="show">${t.show}</button></div>`;
+  }else $('#sc').innerHTML=`<div class="reveal"><div class="medal emo">${k.e}</div><p class="name">${esc(k.n)}</p>${gotHtml()}<div class="row"><button class="pri" data-a="close">${t.next}</button></div></div>`;
+}
+function drawPuz(){
+  const p=puz(cur.id),t=L();
+  const body=`<p class="ptype">${esc(p.t)}</p><div class="pq${p.kind==='Ребус'?' emo':''}${p.kind==='Загадка'?' poem':''}">${esc(p.q).replace(/\n/g,'<br>')}</div><p class="ph">${esc(p.h)}</p>`;
+  if(cur.phase==='q')$('#sc').innerHTML=`<div>${body}</div><div class="side">${whoHtml()}${timerHtml()}<div class="acts"><button class="pri" data-a="pans">${t.show}</button></div></div>`;
+  else $('#sc').innerHTML=`<div class="reveal">${body}<p class="name">${esc(p.a)}</p>${p.x?`<p class="ref">${esc(p.x)}</p>`:''}<div class="row">${teamBtns('ppt',PPTS)}<button data-a="close">${t.nobodyClose}</button></div></div>`;
+  drawTimer();
+}
+function act(a,t,o){
+  if(a==='more'&&cur.shown<5){cur.shown++;beep(520,.12);resetTimer()}
+  else if(a==='yes'){cur.won=pts();cur.winner=cur.turn;S.teams[cur.turn].score+=cur.won;cur.phase='reveal';clearInterval(tick);win()}
+  else if(a==='no'){lose();cur.turn=(cur.turn+1)%S.teams.length;if(cur.shown<5){cur.shown++;resetTimer()}else{cur.phase='reveal';cur.winner=-1;clearInterval(tick)}}
+  else if(a==='show'){cur.phase='reveal';cur.winner=-1;clearInterval(tick);beep(330,.2)}
+  else if(a==='opt'){
+    if(o===cur.id){cur.won=KPTS;cur.winner=cur.turn;S.teams[cur.turn].score+=KPTS;cur.phase='reveal';win()}
+    else{cur.out.push(o);lose();cur.turn=(cur.turn+1)%S.teams.length}
+  }
+  else if(a==='pans'){cur.phase='ans';clearInterval(tick);beep(330,.2)}
+  else if(a==='ppt'){S.teams[t].score+=PPTS;cur.winner=t;win();return close()}
+  else if(a==='bonus'){cur.phase='bonus'}
+  else if(a==='bans'){cur.bonusA=true}
+  else if(a==='bpt'){S.teams[t].score+=2;win();return close()}
+  else if(a==='close')return close();
+  draw();render();
+}
+function close(){
+  if(cur.winner===undefined)cur.winner=-1;
+  const map=cur.kind==='kid'?S.kused:cur.kind==='puz'?S.pused:S.used;
+  map[cur.id]=cur.winner;S.turn=(S.turn+1)%S.teams.length;clearInterval(tick);cur=null;
+  $('#ov').classList.remove('show');render();
+  const total=S.mode==='kids'?S.korder.length:S.mode==='puz'?S.porder.length:S.order.length;
+  const done=Object.keys(S.mode==='kids'?S.kused:S.mode==='puz'?S.pused:S.used).length;
+  if(done>=total)setTimeout(showEnd,600);
+}
+function showSet(){
+  const n=S.teams.length,t=L();
+  $('#fSet').innerHTML=`<h2>${t.set}</h2>
+  <label for="sN">${t.sN}</label><select id="sN">${[2,3,4,5,6].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select>
+  <label>${t.sNames}</label><div class="names" id="sNames"></div>
+  <label for="sSet">${t.sSet}</label><select id="sSet"><option value="all">${t.all(H.length)}</option><option value="ВЗ">${t.otOnly}</option><option value="НЗ">${t.ntOnly}</option></select>
+  <label for="sSec">${t.sSec}</label><input id="sSec" type="number" min="0" max="120" step="5" value="${S.sec}">
+  <div class="row"><button type="button" data-s="names">${t.saveNames}</button><button class="pri" type="submit">${t.newGame}</button><button type="button" data-s="x">${t.cancel}</button></div>
+  <p class="help">${t.help}</p>`;
+  $('#sSet').value=S.set||'all';
+  const names=()=>{const k=+$('#sN').value,old=[...$('#sNames').querySelectorAll('input')].map(i=>i.value);$('#sNames').innerHTML=Array.from({length:k},(_,i)=>`<input id="tn${i}" maxlength="20" value="${esc(old[i]??S.teams[i]?.name??t.team+' '+(i+1))}" style="border-color:${COLORS[i]}">`).join('')};
+  names();$('#sN').onchange=names;
+  $('#ovSet').classList.add('show');
+}
+function readSet(){return{names:[...$('#sNames').querySelectorAll('input')].map(i=>i.value.trim()),sec:Math.max(0,Math.min(120,+$('#sSec').value||0)),set:$('#sSet').value}}
+function showEnd(){
+  const t=L(),r=[...S.teams].sort((a,b)=>b.score-a.score),top=r[0].score;
+  const lead=r.filter(x=>x.score===top).map(x=>esc(x.name)).join(t.and);
+  $('#pod').innerHTML=`<h2>${top>0?t.win(lead):t.starting}</h2><div class="pod">${r.map((x,i)=>`<div style="--c:${x.color};height:${120+Math.max(0,3-i)*50}px">${esc(x.name)}<span>${x.score}</span></div>`).join('')}</div><div class="row"><button data-e="back">${t.back}</button><button data-e="new" style="background:var(--gold);color:#3a2410">${t.newGame}</button></div>`;
+  $('#ovEnd').classList.add('show');if(top>0)win();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.id)return openCard(+b.dataset.id);
+  if(b.dataset.kid)return openKid(+b.dataset.kid);
+  if(b.dataset.puz)return openPuz(+b.dataset.puz);
+  if(b.dataset.mode){S.mode=b.dataset.mode;return render()}
+  if(b.id==='bLang'){S.lang=uz()?'ru':'uz';return render()}
+  if(b.dataset.adj){const tm=S.teams[+b.dataset.adj];tm.score=Math.max(0,tm.score+ +b.dataset.d);return render()}
+  if(b.dataset.a&&cur)return act(b.dataset.a,+b.dataset.t,+b.dataset.o);
+  if(b.id==='bSet')return showSet();
+  if(b.id==='bEnd')return showEnd();
+  if(b.dataset.s==='x')return $('#ovSet').classList.remove('show');
+  if(b.dataset.s==='names'){const v=readSet();S.teams=v.names.map((nm,i)=>({name:nm||L().team+' '+(i+1),score:S.teams[i]?.score||0,color:COLORS[i]}));S.turn%=S.teams.length;S.sec=v.sec;$('#ovSet').classList.remove('show');return render()}
+  if(b.dataset.e==='back')return $('#ovEnd').classList.remove('show');
+  if(b.dataset.e==='new'){$('#ovEnd').classList.remove('show');return showSet()}
+});
+$('#fSet').addEventListener('submit',e=>{e.preventDefault();const v=readSet();S=fresh(v.names.length,v.names,v.sec,v.set);$('#ovSet').classList.remove('show');render()});
+document.addEventListener('keydown',e=>{
+  if(!cur||e.target.closest('input,select'))return;
+  if(cur.kind==='hero'&&cur.phase==='clues'&&e.code==='Space'){e.preventDefault();act('more')}
+  else if(cur.kind==='hero'&&cur.phase==='clues'&&e.key==='Enter'){e.preventDefault();act('show')}
+  else if(cur.kind==='puz'&&cur.phase==='q'&&e.key==='Enter'){e.preventDefault();act('pans')}
+  else if(e.key==='Escape'&&(cur.phase==='reveal'||cur.phase==='bonus'||cur.phase==='ans'))close();
+});
+// stars
+const sv=$('#stars');const drawStars=()=>{const W=innerWidth,Hh=innerHeight;let s=7,o='';const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<140;i++){const x=r()*W,y=r()*Hh*.85,z=r()*1.6+.3;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${z.toFixed(2)}" fill="#fff" opacity="${(.3+r()*.6).toFixed(2)}"/>`}sv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);sv.innerHTML=o};
+drawStars();addEventListener('resize',drawStars);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!location.hostname.endsWith("claude.ai")&&!location.hostname.endsWith("claudeusercontent.com"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
+</body>
+</html>
