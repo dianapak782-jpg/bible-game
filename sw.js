@@ -1,5 +1,5 @@
 // Keeps the game working offline. Bump VERSION after uploading a new index.html.
-const VERSION='v1';
+const VERSION='v2';
 const CACHE='bible-game-'+VERSION;
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});

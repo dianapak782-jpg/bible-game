@@ -123,6 +123,18 @@ ol.clues li.new{animation:pop .4s ease-out}
 .pq.poem{font:600 clamp(20px,2.4vw,28px)/1.45 Rubik;letter-spacing:0;text-align:left}
 .ph{color:#7a5a30;font-size:18px;margin:10px 0 0}
 .reveal .pq{max-width:760px;margin:0 auto}
+.lsw{display:inline-flex;gap:0;border-radius:12px;overflow:hidden;border:2px solid #ffffff33}
+.lsw button{border-radius:0;border:0;min-height:40px;padding:6px 12px;font-size:15px;background:#0d1035aa}
+.lsw button[aria-pressed=true]{background:var(--gold);color:#3a2410}
+.scroll .lsw{grid-column:1/-1;justify-self:end;margin:-8px -8px -10px 0;border-color:#c9a76a}
+.scroll .lsw button{background:#fff6;color:#3a2410}
+.scroll .lsw button[aria-pressed=true]{background:#7a2e12;color:#fde9b6}
+.uzl{display:block;margin-top:4px;color:#1d5a7a;font-size:.88em;font-style:italic}
+.reveal .name .uzl{font-size:.6em;font-style:normal;color:#1d5a7a}
+.uzs{display:block;font-size:.72em;font-weight:500;opacity:.8;font-family:Rubik,sans-serif;letter-spacing:0}
+h1 .uzs{font-size:.5em;color:var(--sand);margin-top:4px}
+.uzr{display:block;margin-top:10px;font-style:italic}
+.pq hr{border:0;border-top:2px dashed #c9a76a;margin:14px 0}
 @media(max-width:760px){.scroll{grid-template-columns:minmax(0,1fr)}.pts .big{font-size:48px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -140,7 +152,7 @@ ol.clues li.new{animation:pop .4s ease-out}
 <div class="tools">
 <button id="bSet">Команды и настройки</button>
 <button id="bEnd">Итоги</button>
-<button id="bLang" lang="uz">O‘zbekcha</button>
+<div id="hLang"></div>
 </div>
 </header>
 <section class="teams" id="teams"></section>
@@ -325,10 +337,22 @@ let S,cur=null,tick=null,left=0;
 const KPTS=1,PPTS=2;
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const uz=()=>S&&S.lang==='uz';
+const both=()=>S&&S.lang==='both';
 const L=()=>T[uz()?'uz':'ru'];
 const hero=i=>uz()?{...H[i],...HU[i]}:H[i];
 const kid=i=>uz()?{...KIDS[i],...KU[i]}:KIDS[i];
 const puz=i=>({...P[i],...(uz()?PU[i]:{}),kind:P[i].t});
+// bilingual helpers: [russian, uzbek] versions of a hero / kid / puzzle
+const heroRU=i=>[H[i],{...H[i],...HU[i]}];
+const kidRU=i=>[KIDS[i],{...KIDS[i],...KU[i]}];
+const puzRU=i=>[P[i],{...P[i],...PU[i]}];
+// content text as html: one language, or Russian with Uzbek underneath
+function tx(ru,u){ru=ru??'';u=u??ru;if(uz())return esc(u);if(both()&&u!==ru)return`${esc(ru)}<span class="uzl" lang="uz">${esc(u)}</span>`;return esc(ru)}
+// content text as plain string (for small labels)
+const txt=(ru,u)=>{u=u??ru;return uz()?u:both()&&u!==ru?ru+' / '+u:ru};
+// interface label as html; in two-language mode Russian with Uzbek below
+function lb(k,...a){const f=v=>typeof v==='function'?v(...a):v;if(!both())return f(L()[k]);const r=f(T.ru[k]),u=f(T.uz[k]);return r===u?r:`${r}<small class="uzs" lang="uz">${u}</small>`}
+const langSw=()=>`<div class="lsw" role="group" aria-label="Язык / Til">${[['ru','Рус'],['uz','O‘zb'],['both','Рус + O‘zb']].map(([v,n])=>`<button type="button" data-lang="${v}" aria-pressed="${S.lang===v}">${n}</button>`).join('')}</div>`;
 function fresh(n,names,sec,set){
   const ids=shuf(H.map((h,i)=>i).filter(i=>set==='all'||H[i].t===set));
   const gold=shuf(ids).slice(0,Math.max(1,Math.round(ids.length/8)));
@@ -351,17 +375,17 @@ const starSvg='<svg class="st" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4
 function usedCard(u,label){const c=u>=0?S.teams[u]?.color:'#888';return`<button class="card used" style="--c:${c}" disabled><span class="tg">${u>=0?esc(S.teams[u]?.name||''):L().nobody}</span><span class="n">${esc(label)}</span></button>`}
 function staticText(){
   const t=L();document.documentElement.lang=uz()?'uz':'ru';document.title=t.title;
-  $('#ttl').textContent=t.title;$('#bSet').textContent=t.set;$('#bEnd').textContent=t.end;$('#bLang').textContent=t.lang;
-  document.querySelectorAll('.tabs button').forEach((b,i)=>{b.textContent=t.tabs[i];b.setAttribute('aria-pressed',b.dataset.mode===S.mode)});
-  $('#rules').innerHTML=t.rules[S.mode];
+  $('#ttl').innerHTML=lb('title');$('#bSet').innerHTML=lb('set');$('#bEnd').innerHTML=lb('end');$('#hLang').innerHTML=langSw();
+  document.querySelectorAll('.tabs button').forEach((b,i)=>{b.innerHTML=both()?`${T.ru.tabs[i]}<small class="uzs" lang="uz">${T.uz.tabs[i]}</small>`:t.tabs[i];b.setAttribute('aria-pressed',b.dataset.mode===S.mode)});
+  $('#rules').innerHTML=both()?`${T.ru.rules[S.mode]}<span class="uzr" lang="uz">${T.uz.rules[S.mode]}</span>`:t.rules[S.mode];
 }
 function render(){
   const t=L();staticText();
   $('#teams').innerHTML=S.teams.map((tm,i)=>`<div class="team${i===S.turn?' on':''}" style="--c:${tm.color}"><span class="turn">${t.turn}</span><div class="nm">${esc(tm.name)}</div><div class="sc">${tm.score}</div><div class="adj"><button data-adj="${i}" data-d="-1" aria-label="${t.minus}">−</button><button data-adj="${i}" data-d="1" aria-label="${t.plus}">+</button></div></div>`).join('');
   let html='';
-  if(S.mode==='heroes')html=S.order.map((id,k)=>S.used[id]!==undefined?usedCard(S.used[id],hero(id).n):`<button class="card" data-id="${id}" aria-label="${t.card} ${k+1}"><span class="tg">${H[id].t==='ВЗ'?t.ot:t.nt}</span>${starSvg}<span class="n">${k+1}</span></button>`).join('');
-  else if(S.mode==='kids')html=S.korder.map((id,k)=>S.kused[id]!==undefined?usedCard(S.kused[id],kid(id).n):`<button class="card kid" data-kid="${id}" aria-label="${t.card} ${k+1}"><span class="tg">${t.kid}</span><span class="n">${k+1}</span></button>`).join('');
-  else html=S.porder.map((id,k)=>S.pused[id]!==undefined?usedCard(S.pused[id],puz(id).a):`<button class="card puz" data-puz="${id}" aria-label="${t.puzzle} ${k+1}"><span class="tg">${esc(puz(id).t)}</span><span class="n">${k+1}</span></button>`).join('');
+  if(S.mode==='heroes')html=S.order.map((id,k)=>S.used[id]!==undefined?usedCard(S.used[id],txt(...heroRU(id).map(x=>x.n))):`<button class="card" data-id="${id}" aria-label="${t.card} ${k+1}"><span class="tg">${H[id].t==='ВЗ'?t.ot:t.nt}</span>${starSvg}<span class="n">${k+1}</span></button>`).join('');
+  else if(S.mode==='kids')html=S.korder.map((id,k)=>S.kused[id]!==undefined?usedCard(S.kused[id],txt(...kidRU(id).map(x=>x.n))):`<button class="card kid" data-kid="${id}" aria-label="${t.card} ${k+1}"><span class="tg">${t.kid}</span><span class="n">${k+1}</span></button>`).join('');
+  else html=S.porder.map((id,k)=>S.pused[id]!==undefined?usedCard(S.pused[id],txt(...puzRU(id).map(x=>x.a))):`<button class="card puz" data-puz="${id}" aria-label="${t.puzzle} ${k+1}"><span class="tg">${esc(txt(...puzRU(id).map(x=>x.t)))}</span><span class="n">${k+1}</span></button>`).join('');
   $('#board').innerHTML=html;
   save();
 }
@@ -379,48 +403,55 @@ function show(){$('#ov').classList.add('show');beep(660,.15);if(cur.kind==='kid'
 const pts=()=>(6-cur.shown)*(cur.gold?2:1);
 function resetTimer(){clearInterval(tick);left=S.sec;if(!S.sec)return;tick=setInterval(()=>{left--;if(left<=0){left=0;clearInterval(tick);beep(140,.6,'square',.08)}else if(left<=5)beep(880,.06);drawTimer()},1000)}
 function drawTimer(){const el=$('#tm');if(!el)return;const f=S.sec?left/S.sec:0;el.querySelector('.t').textContent=left;el.querySelector('.ring').setAttribute('stroke-dasharray',`${f*176} 176`);el.classList.toggle('out',left===0)}
-const timerHtml=()=>S.sec?`<div class="timer" id="tm"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#7a2e1222" stroke-width="7"/><circle class="ring" cx="32" cy="32" r="28" fill="none" stroke="#7a2e12" stroke-width="7" stroke-linecap="round"/></svg><span class="t"></span><span>${L().sec}</span></div>`:'';
-const whoHtml=()=>{const tm=S.teams[cur.turn];return`<div class="who" style="--c:${tm.color}">${L().ans} ${esc(tm.name)}</div>`};
-const gotHtml=()=>cur.winner>=0?`<p class="ref"><b style="color:#0a6a33">${esc(L().got(cur.won,S.teams[cur.winner].name))}</b></p>`:'';
+const timerHtml=()=>S.sec?`<div class="timer" id="tm"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#7a2e1222" stroke-width="7"/><circle class="ring" cx="32" cy="32" r="28" fill="none" stroke="#7a2e12" stroke-width="7" stroke-linecap="round"/></svg><span class="t"></span><span>${lb('sec')}</span></div>`:'';
+const whoHtml=()=>{const tm=S.teams[cur.turn];return`<div class="who" style="--c:${tm.color}">${both()?`${T.ru.ans} / ${T.uz.ans}`:L().ans} ${esc(tm.name)}</div>`};
+const gotHtml=()=>{if(!(cur.winner>=0))return'';const n=S.teams[cur.winner].name,g=k=>esc(T[k].got(cur.won,n));return`<p class="ref"><b style="color:#0a6a33">${both()?g('ru')+'<br>'+g('uz'):esc(L().got(cur.won,n))}</b></p>`};
 const teamBtns=(a,p)=>S.teams.map((tm,i)=>`<button class="tb" style="--c:${tm.color}" data-a="${a}" data-t="${i}">+${p} ${esc(tm.name)}</button>`).join('');
 function draw(){
   if(cur.kind==='kid')return drawKid();
   if(cur.kind==='puz')return drawPuz();
-  const h=hero(cur.id),t=L();
+  const [r,u]=heroRU(cur.id),h=uz()?u:r;
+  let html;
   if(cur.phase==='clues'){
-    const lis=h.c.map((c,i)=>i<cur.shown?`<li class="${i===cur.shown-1?'new':''}"><b>${i+1}</b><span>${esc(c)}</span></li>`:`<li class="lock"><b>${i+1}</b><span>${t.clue(i+1,(5-i)*(cur.gold?2:1))}</span></li>`).join('');
-    $('#sc').innerHTML=`<div><h2>${t.who}</h2><ol class="clues">${lis}</ol></div>
+    const lis=r.c.map((c,i)=>i<cur.shown?`<li class="${i===cur.shown-1?'new':''}"><b>${i+1}</b><span>${tx(c,u.c[i])}</span></li>`:`<li class="lock"><b>${i+1}</b><span>${lb('clue',i+1,(5-i)*(cur.gold?2:1))}</span></li>`).join('');
+    html=`<div><h2>${lb('who')}</h2><ol class="clues">${lis}</ol></div>
     <div class="side">
-      <div class="pts"><span class="big">${pts()}</span><small>${t.now}${cur.gold?`<br><span class="gold">${t.gold}</span>`:''}</small></div>
+      <div class="pts"><span class="big">${pts()}</span><small>${lb('now')}${cur.gold?`<br><span class="gold">${lb('gold')}</span>`:''}</small></div>
       ${whoHtml()}${timerHtml()}
       <div class="acts">
-        <button class="yes" data-a="yes">${t.yes}</button>
-        <button class="no" data-a="no">${t.no}</button>
-        <button data-a="more" ${cur.shown>=5?'disabled':''}>${t.more(cur.gold?2:1)}</button>
-        <button data-a="show">${t.show}</button>
+        <button class="yes" data-a="yes">${lb('yes')}</button>
+        <button class="no" data-a="no">${lb('no')}</button>
+        <button data-a="more" ${cur.shown>=5?'disabled':''}>${lb('more',cur.gold?2:1)}</button>
+        <button data-a="show">${lb('show')}</button>
       </div></div>`;
-    drawTimer();
   }else{
     let bonus='';
-    if(cur.phase==='reveal')bonus=`<div class="row"><button class="pri" data-a="bonus">${t.bq}</button><button data-a="close">${t.closeCard}</button></div>`;
-    else bonus=`<div class="bonus"><b>${t.bonus}</b> ${esc(h.q)}${cur.bonusA?`<div class="a">${t.answer} ${esc(h.a)}</div>`:''}</div>
-      <div class="row">${cur.bonusA?teamBtns('bpt',2)+`<button data-a="close">${t.nobodyClose}</button>`:`<button class="pri" data-a="bans">${t.show}</button>`}</div>`;
-    $('#sc').innerHTML=`<div class="reveal"><div class="medal">${esc(h.n[0])}</div><p class="name">${esc(h.n)}</p><p class="ref">${esc(h.r)}</p>${gotHtml()}${bonus}</div>`;
+    if(cur.phase==='reveal')bonus=`<div class="row"><button class="pri" data-a="bonus">${lb('bq')}</button><button data-a="close">${lb('closeCard')}</button></div>`;
+    else bonus=`<div class="bonus"><b>${lb('bonus')}</b> ${tx(r.q,u.q)}${cur.bonusA?`<div class="a">${lb('answer')} ${tx(r.a,u.a)}</div>`:''}</div>
+      <div class="row">${cur.bonusA?teamBtns('bpt',2)+`<button data-a="close">${lb('nobodyClose')}</button>`:`<button class="pri" data-a="bans">${lb('show')}</button>`}</div>`;
+    html=`<div class="reveal"><div class="medal">${esc(h.n[0])}</div><p class="name">${tx(r.n,u.n)}</p><p class="ref">${tx(r.r,u.r)}</p>${gotHtml()}${bonus}</div>`;
   }
+  $('#sc').innerHTML=langSw()+html;
+  drawTimer();
 }
 function drawKid(){
-  const k=kid(cur.id),t=L();
+  const [r,u]=kidRU(cur.id);
+  let html;
   if(cur.phase==='q'){
-    $('#sc').innerHTML=`<div class="kq"><div class="medal emo">${k.e}</div><p class="kclue">${esc(k.k)}</p></div>
-    <div class="side">${whoHtml()}<div class="acts">${cur.opts.map(o=>`<button class="opt" data-a="opt" data-o="${o}" ${cur.out.includes(o)?'disabled':''}>${esc(kid(o).n)}</button>`).join('')}</div>
-    <button data-a="show">${t.show}</button></div>`;
-  }else $('#sc').innerHTML=`<div class="reveal"><div class="medal emo">${k.e}</div><p class="name">${esc(k.n)}</p>${gotHtml()}<div class="row"><button class="pri" data-a="close">${t.next}</button></div></div>`;
+    html=`<div class="kq"><div class="medal emo">${r.e}</div><p class="kclue">${tx(r.k,u.k)}</p></div>
+    <div class="side">${whoHtml()}<div class="acts">${cur.opts.map(o=>`<button class="opt" data-a="opt" data-o="${o}" ${cur.out.includes(o)?'disabled':''}>${tx(...kidRU(o).map(x=>x.n))}</button>`).join('')}</div>
+    <button data-a="show">${lb('show')}</button></div>`;
+  }else html=`<div class="reveal"><div class="medal emo">${r.e}</div><p class="name">${tx(r.n,u.n)}</p>${gotHtml()}<div class="row"><button class="pri" data-a="close">${lb('next')}</button></div></div>`;
+  $('#sc').innerHTML=langSw()+html;
 }
 function drawPuz(){
-  const p=puz(cur.id),t=L();
-  const body=`<p class="ptype">${esc(p.t)}</p><div class="pq${p.kind==='Ребус'?' emo':''}${p.kind==='Загадка'?' poem':''}">${esc(p.q).replace(/\n/g,'<br>')}</div><p class="ph">${esc(p.h)}</p>`;
-  if(cur.phase==='q')$('#sc').innerHTML=`<div>${body}</div><div class="side">${whoHtml()}${timerHtml()}<div class="acts"><button class="pri" data-a="pans">${t.show}</button></div></div>`;
-  else $('#sc').innerHTML=`<div class="reveal">${body}<p class="name">${esc(p.a)}</p>${p.x?`<p class="ref">${esc(p.x)}</p>`:''}<div class="row">${teamBtns('ppt',PPTS)}<button data-a="close">${t.nobodyClose}</button></div></div>`;
+  const [r,u]=puzRU(cur.id),kind=r.t;
+  const q=both()&&u.q!==r.q?`${esc(r.q)}<hr>${esc(u.q)}`:esc(uz()?u.q:r.q);
+  const body=`<p class="ptype">${tx(r.t,u.t)}</p><div class="pq${kind==='Ребус'?' emo':''}${kind==='Загадка'?' poem':''}">${q.replace(/\n/g,'<br>')}</div><p class="ph">${tx(r.h,u.h)}</p>`;
+  let html;
+  if(cur.phase==='q')html=`<div>${body}</div><div class="side">${whoHtml()}${timerHtml()}<div class="acts"><button class="pri" data-a="pans">${lb('show')}</button></div></div>`;
+  else html=`<div class="reveal">${body}<p class="name">${tx(r.a,u.a)}</p>${r.x?`<p class="ref">${tx(r.x,u.x)}</p>`:''}<div class="row">${teamBtns('ppt',PPTS)}<button data-a="close">${lb('nobodyClose')}</button></div></div>`;
+  $('#sc').innerHTML=langSw()+html;
   drawTimer();
 }
 function act(a,t,o){
@@ -476,7 +507,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.kid)return openKid(+b.dataset.kid);
   if(b.dataset.puz)return openPuz(+b.dataset.puz);
   if(b.dataset.mode){S.mode=b.dataset.mode;return render()}
-  if(b.id==='bLang'){S.lang=uz()?'ru':'uz';return render()}
+  if(b.dataset.lang){S.lang=b.dataset.lang;render();if(cur)draw();return}
   if(b.dataset.adj){const tm=S.teams[+b.dataset.adj];tm.score=Math.max(0,tm.score+ +b.dataset.d);return render()}
   if(b.dataset.a&&cur)return act(b.dataset.a,+b.dataset.t,+b.dataset.o);
   if(b.id==='bSet')return showSet();
